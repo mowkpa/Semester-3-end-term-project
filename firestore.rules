@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owns(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    match /users/{uid} {
+      allow read, write: if owns(uid);
+    }
+    match /{kind}/{id} {
+      function studyData() {
+        return kind in ['notes', 'flashcards', 'sessions', 'quizResults'];
+      }
+      allow read, delete: if studyData() && owns(resource.data.uid);
+      allow create: if studyData() && owns(request.resource.data.uid);
+      allow update: if studyData() && owns(resource.data.uid) && owns(request.resource.data.uid);
+    }
+  }
+}
